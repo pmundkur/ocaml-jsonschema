@@ -60,30 +60,32 @@ let test_keyword_present () =
   let s = j {|{"type": "string", "maxLength": 10}|} in
   match Schema.of_json s with
   | Ok schema ->
-    Alcotest.(check (option string)) "type"
-      (Some "string")
-      (match Schema.keyword "type" schema with
-       | Some (`String s) -> Some s
-       | _ -> None);
-    Alcotest.(check (option int)) "maxLength"
-      (Some 10)
-      (match Schema.keyword "maxLength" schema with
-       | Some (`Int n) -> Some n
-       | _ -> None)
+      Alcotest.(check (option string))
+        "type" (Some "string")
+        (match Schema.keyword "type" schema with
+        | Some (`String s) -> Some s
+        | _ -> None);
+      Alcotest.(check (option int))
+        "maxLength" (Some 10)
+        (match Schema.keyword "maxLength" schema with
+        | Some (`Int n) -> Some n
+        | _ -> None)
   | Error e -> Alcotest.fail e
 
 let test_keyword_absent () =
   match Schema.of_json (j {|{"type": "string"}|}) with
   | Ok schema ->
-    Alcotest.(check bool) "absent" true
-      (Option.is_none (Schema.keyword "minLength" schema))
+      Alcotest.(check bool)
+        "absent" true
+        (Option.is_none (Schema.keyword "minLength" schema))
   | Error e -> Alcotest.fail e
 
 let test_keyword_bool_schema () =
   match Schema.of_json (`Bool true) with
   | Ok schema ->
-    Alcotest.(check bool) "no keywords" true
-      (Option.is_none (Schema.keyword "type" schema))
+      Alcotest.(check bool)
+        "no keywords" true
+        (Option.is_none (Schema.keyword "type" schema))
   | Error e -> Alcotest.fail e
 
 (* ══════════════════════════════════════════════════════════════ *)
@@ -93,15 +95,14 @@ let test_keyword_bool_schema () =
 let test_keywords_list () =
   match Schema.of_json (j {|{"type": "object", "required": ["a"]}|}) with
   | Ok schema ->
-    let kws = Schema.keywords schema |> List.sort String.compare in
-    Alcotest.(check (list string)) "keywords"
-      ["required"; "type"] kws
+      let kws = Schema.keywords schema |> List.sort String.compare in
+      Alcotest.(check (list string)) "keywords" [ "required"; "type" ] kws
   | Error e -> Alcotest.fail e
 
 let test_keywords_bool () =
   match Schema.of_json (`Bool false) with
   | Ok schema ->
-    Alcotest.(check (list string)) "empty" [] (Schema.keywords schema)
+      Alcotest.(check (list string)) "empty" [] (Schema.keywords schema)
   | Error e -> Alcotest.fail e
 
 (* ══════════════════════════════════════════════════════════════ *)
@@ -109,24 +110,28 @@ let test_keywords_bool () =
 (* ══════════════════════════════════════════════════════════════ *)
 
 let () =
-  Alcotest.run "schema" [
-    "of_json", [
-      Alcotest.test_case "true" `Quick test_of_json_true;
-      Alcotest.test_case "false" `Quick test_of_json_false;
-      Alcotest.test_case "object" `Quick test_of_json_object;
-      Alcotest.test_case "empty object" `Quick test_of_json_empty_object;
-      Alcotest.test_case "string rejected" `Quick test_of_json_string;
-      Alcotest.test_case "number rejected" `Quick test_of_json_number;
-      Alcotest.test_case "array rejected" `Quick test_of_json_array;
-      Alcotest.test_case "null rejected" `Quick test_of_json_null;
-    ];
-    "keyword", [
-      Alcotest.test_case "present" `Quick test_keyword_present;
-      Alcotest.test_case "absent" `Quick test_keyword_absent;
-      Alcotest.test_case "bool schema" `Quick test_keyword_bool_schema;
-    ];
-    "keywords", [
-      Alcotest.test_case "list" `Quick test_keywords_list;
-      Alcotest.test_case "bool schema" `Quick test_keywords_bool;
-    ];
-  ]
+  Alcotest.run "schema"
+    [
+      ( "of_json",
+        [
+          Alcotest.test_case "true" `Quick test_of_json_true;
+          Alcotest.test_case "false" `Quick test_of_json_false;
+          Alcotest.test_case "object" `Quick test_of_json_object;
+          Alcotest.test_case "empty object" `Quick test_of_json_empty_object;
+          Alcotest.test_case "string rejected" `Quick test_of_json_string;
+          Alcotest.test_case "number rejected" `Quick test_of_json_number;
+          Alcotest.test_case "array rejected" `Quick test_of_json_array;
+          Alcotest.test_case "null rejected" `Quick test_of_json_null;
+        ] );
+      ( "keyword",
+        [
+          Alcotest.test_case "present" `Quick test_keyword_present;
+          Alcotest.test_case "absent" `Quick test_keyword_absent;
+          Alcotest.test_case "bool schema" `Quick test_keyword_bool_schema;
+        ] );
+      ( "keywords",
+        [
+          Alcotest.test_case "list" `Quick test_keywords_list;
+          Alcotest.test_case "bool schema" `Quick test_keywords_bool;
+        ] );
+    ]

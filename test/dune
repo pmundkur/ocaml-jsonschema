@@ -1,6 +1,22 @@
 (tests
- (names test_json_pointer test_instance test_error test_regex test_uri_util test_schema test_registry test_compiler)
- (modules test_json_pointer test_instance test_error test_regex test_uri_util test_schema test_registry test_compiler)
+ (names
+  test_json_pointer
+  test_instance
+  test_error
+  test_regex
+  test_uri_util
+  test_schema
+  test_registry
+  test_compiler)
+ (modules
+  test_json_pointer
+  test_instance
+  test_error
+  test_regex
+  test_uri_util
+  test_schema
+  test_registry
+  test_compiler)
  (libraries jsonschema_core alcotest str yojson))
 
 (test
@@ -8,7 +24,91 @@
  (modules test_validation_format)
  (libraries jsonschema_core jsonschema_validation alcotest yojson))
 
-(executable
- (name test_suite_runner)
- (modules test_suite_runner)
- (libraries jsonschema_core jsonschema_validation alcotest str yojson))
+(test
+ (name test_draft_layers)
+ (modules test_draft_layers)
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_result_output_api)
+ (modules test_result_output_api)
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_annotations_suite)
+ (modules test_suite_support test_annotations_suite)
+ (deps (source_tree suite))
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_output_content_suite)
+ (modules test_suite_support test_output_content_suite)
+ (deps (source_tree suite))
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_output_structure_suite)
+ (modules test_suite_support test_output_structure_suite)
+ (deps (source_tree suite))
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_draft04_semantics)
+ (modules test_draft04_semantics)
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_draft03_semantics)
+ (modules test_draft03_semantics)
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_draft2019_09_semantics)
+ (modules test_draft2019_09_semantics)
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_draft2020_12_semantics)
+ (modules test_draft2020_12_semantics)
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_metaschema_vocabulary_exactness)
+ (modules test_metaschema_vocabulary_exactness)
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_suite_draft3)
+ (modules test_suite_support test_suite_draft3)
+ (deps (source_tree suite))
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_suite_draft4)
+ (modules test_suite_support test_suite_draft4)
+ (deps (source_tree suite))
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_suite_draft6)
+ (modules test_suite_support test_suite_draft6)
+ (deps (source_tree suite))
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_suite_draft7)
+ (modules test_suite_support test_suite_draft7)
+ (deps (source_tree suite))
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_suite_draft2019_09)
+ (modules test_suite_support test_suite_draft2019_09)
+ (deps (source_tree suite))
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
+ (name test_suite_draft2020_12)
+ (modules test_suite_support test_suite_draft2020_12)
+ (deps (source_tree suite))
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))

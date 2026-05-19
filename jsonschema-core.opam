@@ -11,7 +11,7 @@ depends: [
   "ocaml" {>= "5.1"}
   "yojson" {>= "2.0"}
   "uri" {>= "4.0"}
-  "re" {>= "1.10"}
+  "ecma-regex" {>= "0.1.0"}
   "alcotest" {with-test}
   "odoc" {with-doc}
 ]

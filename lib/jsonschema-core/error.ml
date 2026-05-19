@@ -17,6 +17,5 @@ let make_with_context ~instance_path ~schema_path ~keyword ~context message =
 let to_string e =
   Printf.sprintf "%s: %s (keyword: %s, schema: %s)"
     (Json_pointer.to_string e.instance_path)
-    e.message
-    e.keyword
+    e.message e.keyword
     (Json_pointer.to_string e.schema_path)

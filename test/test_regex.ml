@@ -12,9 +12,7 @@ let compile_exn s =
 (* ══════════════════════════════════════════════════════════════ *)
 
 let test_compile_simple () =
-  match Regex.compile "^a*$" with
-  | Ok _ -> ()
-  | Error e -> Alcotest.fail e
+  match Regex.compile "^a*$" with Ok _ -> () | Error e -> Alcotest.fail e
 
 let test_compile_invalid () =
   match Regex.compile "[invalid" with
@@ -66,23 +64,35 @@ let test_pattern_bar_anchor () =
   Alcotest.(check bool) "foobar" true (Regex.matches re "foobar");
   Alcotest.(check bool) "barbaz" false (Regex.matches re "barbaz")
 
+let test_ecmascript_unicode_property_escape () =
+  let re = compile_exn "\\p{Script=Greek}" in
+  let greek_alpha = "\206\177" in
+  Alcotest.(check bool) "greek alpha" true (Regex.matches re greek_alpha);
+  Alcotest.(check bool) "latin a" false (Regex.matches re "a")
+
 (* ══════════════════════════════════════════════════════════════ *)
 (* Runner                                                        *)
 (* ══════════════════════════════════════════════════════════════ *)
 
 let () =
-  Alcotest.run "regex" [
-    "compile", [
-      Alcotest.test_case "simple" `Quick test_compile_simple;
-      Alcotest.test_case "invalid" `Quick test_compile_invalid;
-    ];
-    "matches", [
-      Alcotest.test_case "not anchored" `Quick test_not_anchored;
-      Alcotest.test_case "anchored explicitly" `Quick test_anchored_explicitly;
-      Alcotest.test_case "star" `Quick test_pattern_star;
-      Alcotest.test_case "plus" `Quick test_pattern_plus;
-      Alcotest.test_case "dot star" `Quick test_pattern_dot_star;
-      Alcotest.test_case "char class" `Quick test_pattern_char_class;
-      Alcotest.test_case "bar anchor" `Quick test_pattern_bar_anchor;
-    ];
-  ]
+  Alcotest.run "regex"
+    [
+      ( "compile",
+        [
+          Alcotest.test_case "simple" `Quick test_compile_simple;
+          Alcotest.test_case "invalid" `Quick test_compile_invalid;
+        ] );
+      ( "matches",
+        [
+          Alcotest.test_case "not anchored" `Quick test_not_anchored;
+          Alcotest.test_case "anchored explicitly" `Quick
+            test_anchored_explicitly;
+          Alcotest.test_case "star" `Quick test_pattern_star;
+          Alcotest.test_case "plus" `Quick test_pattern_plus;
+          Alcotest.test_case "dot star" `Quick test_pattern_dot_star;
+          Alcotest.test_case "char class" `Quick test_pattern_char_class;
+          Alcotest.test_case "bar anchor" `Quick test_pattern_bar_anchor;
+          Alcotest.test_case "unicode property escape" `Quick
+            test_ecmascript_unicode_property_escape;
+        ] );
+    ]

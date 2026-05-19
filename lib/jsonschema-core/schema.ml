@@ -2,9 +2,7 @@
 
     A schema MUST be an object or a boolean. *)
 
-type t =
-  | Bool of bool
-  | Obj of Yojson.Safe.t
+type t = Bool of bool | Obj of Yojson.Safe.t
 
 let of_json (j : Yojson.Safe.t) =
   match j with

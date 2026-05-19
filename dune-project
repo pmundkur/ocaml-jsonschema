@@ -23,16 +23,15 @@
   (ocaml (>= 5.1))
   (yojson (>= 2.0))
   (uri (>= 4.0))
-  (re (>= 1.10))
+  (ecma-regex (>= 0.1.0))
   (alcotest :with-test)))
 
 (package
  (name jsonschema-validation)
- (synopsis "JSON Schema draft-07 validation keywords")
+ (synopsis "JSON Schema validation for multiple drafts")
  (depends
   (ocaml (>= 5.1))
   (jsonschema-core (= :version))
-  (re (>= 1.10))
   (ipaddr (>= 5.0))
   (domain-name (>= 0.4))
   (ptime (>= 1.0))

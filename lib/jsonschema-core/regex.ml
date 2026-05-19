@@ -1,18 +1,16 @@
-(** Regex engine — Re.Perl backend.
+(** Regex engine - ECMAScript backend.
 
-    JSON Schema requires ECMA-262 semantics. Re.Perl covers ~95% of
-    real-world patterns. All mandatory test patterns are compatible.
-    Isolate behind module boundary for future swap to pcre2/oniguruma. *)
+    JSON Schema patterns use ECMAScript regular-expression syntax and are not
+    implicitly anchored. Keep the backend behind this module boundary so
+    validation keywords do not depend on engine-specific APIs. *)
 
-type t = Re.re
+type t = Ecma_regex.t
+
+let json_schema_flags = Ecma_regex.flags ~unicode:true ()
 
 let compile pattern =
-  try
-    let re = Re.Perl.re pattern |> Re.compile in
-    Ok re
-  with
-  | Re.Perl.Parse_error -> Error ("invalid regex: " ^ pattern)
-  | Re.Perl.Not_supported -> Error ("unsupported regex: " ^ pattern)
+  match Ecma_regex.compile ~flags:json_schema_flags pattern with
+  | Ok re -> Ok re
+  | Error msg -> Error ("invalid regex: " ^ pattern ^ ": " ^ msg)
 
-let matches re s =
-  Re.execp re s
+let matches re s = Ecma_regex.search re s
