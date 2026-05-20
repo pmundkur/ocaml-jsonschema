@@ -17,6 +17,25 @@ Expected result:
 - all package tests pass;
 - install build completes.
 
+## Numeric Exactness Gate
+
+Runner:
+
+```sh
+opam exec -- dune exec ./test/test_numeric_exactness.exe
+```
+
+Expected result:
+
+- large JSON integer literals are compared exactly for `multipleOf`;
+- inclusive and exclusive numeric bounds do not collapse through binary-float
+  rounding;
+- Draft04 boolean exclusive bounds use the same exact integer comparison path;
+- Draft03 legacy `divisibleBy` uses exact integer modulo when both operands are
+  JSON integer literals;
+- `7/7` executable local Alcotest cases pass, covering `8/8` exactness
+  assertions.
+
 ## Public Draft Smoke Gate
 
 Runner:

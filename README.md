@@ -109,6 +109,12 @@ for the public draft modules:
 
 Total validation corpus coverage for the public draft modules: `8318/8318`.
 
+Numeric exactness is covered by a local runner outside the corpus total. It
+checks large JSON integer literals for `multipleOf`, inclusive and exclusive
+numeric bounds, Draft04 boolean exclusive bounds, and Draft03 legacy
+`divisibleBy`: `7/7` executable local Alcotest cases covering `8/8`
+exactness assertions.
+
 Metaschema and dialect-resource coverage is tracked separately from the
 validation corpus. The targeted metaschema runner covers root `$schema`
 dialect selection, unknown `$schema` URI fallback to the explicit public

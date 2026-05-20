@@ -17,6 +17,27 @@ corpus under `test/suite/tests`.
 
 Total public validation corpus coverage: `8318/8318`.
 
+## Numeric Exactness Coverage
+
+Numeric exactness is covered by `test/test_numeric_exactness.ml`.
+
+Current numeric exactness assertion coverage:
+
+| Surface | Covered Assertions |
+|---|---:|
+| Draft2020-12 `multipleOf` over large integer literals | 1/1 |
+| Draft2020-12 inclusive numeric bounds over large integer literals | 2/2 |
+| Draft2020-12 exclusive numeric bounds over large integer literals | 2/2 |
+| Draft04 boolean exclusive bounds over large integer literals | 2/2 |
+| Draft03 legacy `divisibleBy` over large integer literals | 1/1 |
+
+Total numeric exactness assertion coverage: `8/8`, exercised by `7/7`
+Alcotest cases.
+
+This runner is separate from the validation corpus count. It proves boundary
+cases where JSON integer literals must not be collapsed through binary-float
+rounding or native-integer conversion.
+
 ## Result And Output Smoke Coverage
 
 The result API is covered by `test/test_result_output_api.ml`.

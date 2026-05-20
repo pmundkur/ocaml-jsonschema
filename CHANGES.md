@@ -9,6 +9,9 @@
 - Switched JSON Schema regular-expression semantics to `ocaml-ecma-regex`.
 - Hardened IDN hostname and IDN email validation through `ocaml-idna`.
 - Added draft-aware format tables and format assertion behavior.
+- Added a numeric exactness runner for large JSON integer literals, covering
+  `multipleOf`, minimum/maximum bounds, exclusive bounds, and legacy
+  `divisibleBy` behavior without relying on binary-float rounding.
 - Added an initial result API with root metadata annotations and basic output
   smoke coverage.
 - Added an annotation corpus runner for `meta-data.json`, `applicators.json`,

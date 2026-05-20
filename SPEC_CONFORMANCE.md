@@ -43,6 +43,11 @@ their corresponding drafts. Draft-specific behavior is modeled through separate
 compiler profiles, keyword sets, identifier rules, reference rules, and format
 tables.
 
+Numeric assertions compare JSON integer literals exactly where binary-float
+rounding or native-integer conversion would change JSON Schema behavior. The
+local numeric exactness runner covers `multipleOf`, inclusive and exclusive
+bounds, Draft04 boolean exclusive bounds, and Draft03 legacy `divisibleBy`.
+
 Regular expressions used by `pattern`, `patternProperties`, and `format:
 regex` use ECMAScript regular-expression semantics through `ocaml-ecma-regex`.
 
