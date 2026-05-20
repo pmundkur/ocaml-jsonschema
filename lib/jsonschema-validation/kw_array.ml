@@ -319,8 +319,7 @@ let compile_contains_bounded : Compiler.keyword_compiler =
                                 "minContains",
                               "minContains",
                               Printf.sprintf "too few matching items (min %s)"
-                                (Util.bound_to_string bound)
-                            )
+                                (Util.bound_to_string bound) )
                         | None ->
                             ( ctx.schema_path,
                               "contains",
@@ -334,8 +333,8 @@ let compile_contains_bounded : Compiler.keyword_compiler =
                 in
                 let max_errors =
                   match max_contains with
-                  | Some bound
-                    when Util.actual_greater_than_bound matches bound ->
+                  | Some bound when Util.actual_greater_than_bound matches bound
+                    ->
                       [
                         Error.make ~instance_path:path
                           ~schema_path:

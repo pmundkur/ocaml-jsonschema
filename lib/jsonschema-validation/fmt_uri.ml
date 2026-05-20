@@ -27,6 +27,8 @@ let has_scheme s =
 let is_hex c =
   (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
 
+let is_digit c = c >= '0' && c <= '9'
+
 let check_percent_encoding s =
   let len = String.length s in
   let ok = ref true in
@@ -41,15 +43,17 @@ let check_percent_encoding s =
   done;
   !ok
 
+let is_forbidden_ascii_delimiter = function
+  | '<' | '>' | '"' | '{' | '}' | '|' | '\\' | '^' | '`' -> true
+  | _ -> false
+
 let no_invalid_chars s =
   let ok = ref true in
   String.iter
     (fun c ->
-      if c = ' ' || c = '\t' || c = '\n' || c = '\r' then ok := false
-      else if c = '{' || c = '}' || c = '|' || c = '\\' || c = '^' || c = '`'
-      then ok := false
-      else if c = '<' || c = '>' || c = '"' then ok := false
-      else if c = '[' && not (String.contains s ']') then ok := false)
+      let code = Char.code c in
+      if code <= 0x20 || code = 0x7F || is_forbidden_ascii_delimiter c then
+        ok := false)
     s;
   !ok
 
@@ -58,97 +62,201 @@ let is_ascii_only s =
   String.iter (fun c -> if Char.code c > 127 then ok := false) s;
   !ok
 
-let check_port s =
-  (* Find authority after scheme "://" *)
-  try
-    let dslash = Str.search_forward (Str.regexp "://") s 0 in
-    let auth_start = dslash + 3 in
-    let rest = String.sub s auth_start (String.length s - auth_start) in
-    let auth_end =
-      try String.index rest '/'
-      with Not_found -> (
-        try String.index rest '?'
-        with Not_found -> (
-          try String.index rest '#' with Not_found -> String.length rest))
-    in
-    let authority = String.sub rest 0 auth_end in
-    (* Skip userinfo *)
-    let host_start = try String.index authority '@' + 1 with Not_found -> 0 in
-    let host_part =
-      String.sub authority host_start (String.length authority - host_start)
-    in
-    (* Skip IPv6 brackets *)
-    if String.length host_part > 0 && host_part.[0] = '[' then true
-    else
-      match String.rindex_opt host_part ':' with
-      | None -> true
-      | Some colon_pos ->
-          let port_str =
-            String.sub host_part (colon_pos + 1)
-              (String.length host_part - colon_pos - 1)
-          in
-          if String.length port_str = 0 then true
-          else
-            String.to_seq port_str
-            |> Seq.for_all (fun c -> c >= '0' && c <= '9')
-  with Not_found -> true
+let has_prefix s prefix =
+  let prefix_len = String.length prefix in
+  String.length s >= prefix_len && String.sub s 0 prefix_len = prefix
+
+let authority_start s =
+  if has_prefix s "//" then Some 2
+  else
+    match String.index_opt s ':' with
+    | Some colon
+      when has_scheme s
+           && colon + 2 < String.length s
+           && s.[colon + 1] = '/'
+           && s.[colon + 2] = '/' ->
+        Some (colon + 3)
+    | _ -> None
+
+let authority_end s start =
+  let len = String.length s in
+  let rec find_end i =
+    if i >= len then len
+    else match s.[i] with '/' | '?' | '#' -> i | _ -> find_end (i + 1)
+  in
+  find_end start
+
+let authority_bounds s =
+  match authority_start s with
+  | None -> None
+  | Some start -> Some (start, authority_end s start)
+
+let authority_of_string s =
+  match authority_bounds s with
+  | None -> None
+  | Some (start, stop) -> Some (String.sub s start (stop - start))
+
+let host_port_of_authority authority =
+  let start =
+    match String.rindex_opt authority '@' with Some i -> i + 1 | None -> 0
+  in
+  String.sub authority start (String.length authority - start)
+
+let all_digits s =
+  let ok = ref true in
+  String.iter (fun c -> if not (is_digit c) then ok := false) s;
+  !ok
+
+let is_alpha c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+
+let is_unreserved c =
+  is_alpha c || is_digit c || c = '-' || c = '.' || c = '_' || c = '~'
+
+let is_sub_delim = function
+  | '!' | '$' | '&' | '\'' | '(' | ')' | '*' | '+' | ',' | ';' | '=' -> true
+  | _ -> false
+
+let valid_ipvfuture literal =
+  let len = String.length literal in
+  if len < 4 || not (literal.[0] = 'v' || literal.[0] = 'V') then false
+  else
+    let i = ref 1 in
+    while !i < len && is_hex literal.[!i] do
+      incr i
+    done;
+    !i > 1
+    && !i + 1 < len
+    && literal.[!i] = '.'
+    &&
+    let ok = ref true in
+    for j = !i + 1 to len - 1 do
+      let c = literal.[j] in
+      if not (is_unreserved c || is_sub_delim c || c = ':') then ok := false
+    done;
+    !ok
+
+let valid_ip_literal literal =
+  match Ipaddr.V6.of_string literal with
+  | Ok _ -> true
+  | Error _ -> valid_ipvfuture literal
+
+let valid_port_suffix suffix =
+  if suffix = "" then true
+  else if suffix.[0] <> ':' then false
+  else
+    let port = String.sub suffix 1 (String.length suffix - 1) in
+    all_digits port
+
+let check_bracketed_host_port host_port =
+  match String.index_opt host_port ']' with
+  | None -> false
+  | Some close ->
+      let literal = String.sub host_port 1 (close - 1) in
+      let suffix =
+        String.sub host_port (close + 1) (String.length host_port - close - 1)
+      in
+      valid_ip_literal literal && valid_port_suffix suffix
+
+let count_char s needle =
+  String.fold_left (fun acc c -> if c = needle then acc + 1 else acc) 0 s
+
+let check_plain_host_port host_port =
+  if String.contains host_port '[' || String.contains host_port ']' then false
+  else
+    match String.rindex_opt host_port ':' with
+    | None -> true
+    | Some colon_pos ->
+        let host = String.sub host_port 0 colon_pos in
+        let port =
+          String.sub host_port (colon_pos + 1)
+            (String.length host_port - colon_pos - 1)
+        in
+        count_char host ':' = 0 && all_digits port
+
+let check_authority s =
+  match authority_of_string s with
+  | None -> true
+  | Some authority ->
+      let host_port = host_port_of_authority authority in
+      if host_port = "" then true
+      else if host_port.[0] = '[' then check_bracketed_host_port host_port
+      else check_plain_host_port host_port
+
+let bracket_positions_valid s =
+  let allowed_range =
+    match authority_bounds s with
+    | None -> None
+    | Some (start, stop) ->
+        let authority = String.sub s start (stop - start) in
+        let host_start =
+          start
+          +
+          match String.rindex_opt authority '@' with
+          | Some i -> i + 1
+          | None -> 0
+        in
+        let host_port = String.sub s host_start (stop - host_start) in
+        if String.length host_port > 0 && host_port.[0] = '[' then
+          match String.index_opt host_port ']' with
+          | Some close when check_bracketed_host_port host_port ->
+              Some (host_start, host_start + close)
+          | _ -> None
+        else None
+  in
+  let ok = ref true in
+  String.iteri
+    (fun i c ->
+      if c = '[' || c = ']' then
+        match allowed_range with
+        | Some (first, last) when i >= first && i <= last -> ()
+        | _ -> ok := false)
+    s;
+  !ok
+
+let relative_reference_path_ok s =
+  let len = String.length s in
+  if len = 0 || has_scheme s || has_prefix s "//" then true
+  else
+    match s.[0] with
+    | '/' | '?' | '#' -> true
+    | _ ->
+        let rec segment_end i =
+          if i = len then len
+          else match s.[i] with '/' | '?' | '#' -> i | _ -> segment_end (i + 1)
+        in
+        let first_segment = String.sub s 0 (segment_end 0) in
+        not (String.contains first_segment ':')
 
 let check_uri s =
   String.length s > 0
   && has_scheme s && no_invalid_chars s && is_ascii_only s
-  && check_percent_encoding s && check_port s
+  && check_percent_encoding s && check_authority s && bracket_positions_valid s
 
 let check_uri_reference s =
   String.length s >= 0
   && no_invalid_chars s && is_ascii_only s && check_percent_encoding s
+  && check_authority s && bracket_positions_valid s
+  && relative_reference_path_ok s
 
 let no_invalid_iri_chars s =
   let ok = ref true in
   String.iter
     (fun c ->
-      if c = '\\' then ok := false
-      else if c = ' ' || c = '\t' || c = '\n' || c = '\r' then ok := false)
+      let code = Char.code c in
+      if code <= 0x20 || code = 0x7F || is_forbidden_ascii_delimiter c then
+        ok := false)
     s;
   !ok
-
-let check_ipv6_brackets s =
-  (* If authority has multiple colons, IPv6 must be in brackets *)
-  try
-    let dslash = Str.search_forward (Str.regexp "://") s 0 in
-    let auth_start = dslash + 3 in
-    let rest = String.sub s auth_start (String.length s - auth_start) in
-    let auth_end =
-      try String.index rest '/'
-      with Not_found -> (
-        try String.index rest '?'
-        with Not_found -> (
-          try String.index rest '#' with Not_found -> String.length rest))
-    in
-    let authority = String.sub rest 0 auth_end in
-    let host_start = try String.index authority '@' + 1 with Not_found -> 0 in
-    let host_part =
-      String.sub authority host_start (String.length authority - host_start)
-    in
-    (* Count colons — more than 1 without brackets = invalid IPv6 *)
-    let colon_count =
-      String.fold_left
-        (fun acc c -> if c = ':' then acc + 1 else acc)
-        0 host_part
-    in
-    if colon_count > 1 && not (String.contains host_part '[') then false
-    else true
-  with Not_found -> true
 
 let check_iri s =
   String.length s > 0
   && has_scheme s && no_invalid_iri_chars s && check_percent_encoding s
-  && check_ipv6_brackets s
+  && check_authority s && bracket_positions_valid s
 
 let check_iri_reference s =
-  String.length s > 0 && no_invalid_iri_chars s && check_percent_encoding s
-
-let is_alpha c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-let is_digit c = c >= '0' && c <= '9'
+  no_invalid_iri_chars s && check_percent_encoding s && check_authority s
+  && bracket_positions_valid s
+  && relative_reference_path_ok s
 
 let is_uri_template_operator = function
   | '+' | '#' | '.' | '/' | ';' | '?' | '&' | '=' | ',' | '!' | '@' | '|' ->

@@ -99,6 +99,39 @@ let test_json_pointer_fragment () =
     (Registry.resolve_raw reg
        (Uri.of_string "http://example.com/root.json#/definitions/pos"))
 
+let test_json_pointer_with_base_array_index_policy () =
+  let reg = Registry.create () in
+  let base = Uri.of_string "http://example.com/root.json" in
+  let schema = j {|{"items": [{"type": "string"}, {"type": "number"}]}|} in
+  Registry.add reg base schema;
+  let second = j {|{"type": "number"}|} in
+  let resolved_second =
+    Registry.resolve_with_base_and_path reg
+      (Uri.of_string "http://example.com/root.json#/items/1")
+  in
+  let leading_zero =
+    Registry.resolve_with_base_and_path reg
+      (Uri.of_string "http://example.com/root.json#/items/01")
+  in
+  let huge_index =
+    Registry.resolve_with_base_and_path reg
+      (Uri.of_string
+         "http://example.com/root.json#/items/999999999999999999999999999999")
+  in
+  (match resolved_second with
+  | Some (json, _, path) ->
+      Alcotest.(check json_t) "valid array index" second json;
+      Alcotest.(check string)
+        "valid array pointer path" "/items/1"
+        (Json_pointer.to_string path)
+  | None -> Alcotest.fail "valid array index did not resolve");
+  Alcotest.(check bool)
+    "leading-zero array token is not an array index" true
+    (Option.is_none leading_zero);
+  Alcotest.(check bool)
+    "huge array token is not an array index" true
+    (Option.is_none huge_index)
+
 (* ══════════════════════════════════════════════════════════════ *)
 (* retriever                                                     *)
 (* ══════════════════════════════════════════════════════════════ *)
@@ -179,6 +212,8 @@ let () =
           Alcotest.test_case "$id definitions" `Quick test_id_in_definitions;
           Alcotest.test_case "$id fragment" `Quick test_id_fragment;
           Alcotest.test_case "JSON Pointer" `Quick test_json_pointer_fragment;
+          Alcotest.test_case "JSON Pointer array index policy" `Quick
+            test_json_pointer_with_base_array_index_policy;
         ] );
       ( "retriever",
         [

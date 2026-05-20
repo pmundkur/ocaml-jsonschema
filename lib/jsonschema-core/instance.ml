@@ -9,12 +9,21 @@ let to_float (j : json) =
   | `Intlit s -> ( try Some (Float.of_string s) with _ -> None)
   | _ -> None
 
+let native_int_upper_exclusive_float = Float.ldexp 1.0 (Sys.word_size - 2)
+let native_int_lower_inclusive_float = -.native_int_upper_exclusive_float
+
+let float_to_native_int f =
+  if
+    Float.is_finite f && Float.is_integer f
+    && f >= native_int_lower_inclusive_float
+    && f < native_int_upper_exclusive_float
+  then Some (Float.to_int f)
+  else None
+
 let to_int (j : json) =
   match j with
   | `Int n -> Some n
-  | `Float f ->
-      if Float.is_integer f && Float.is_finite f then Some (Float.to_int f)
-      else None
+  | `Float f -> float_to_native_int f
   | `Intlit s -> ( try Some (int_of_string s) with _ -> None)
   | _ -> None
 

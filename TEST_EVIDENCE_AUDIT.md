@@ -8,8 +8,8 @@ API boundary.
 Run:
 
 ```sh
-opam exec --switch=guarded-thought -- dune runtest
-opam exec --switch=guarded-thought -- dune build @install
+opam exec -- dune runtest
+opam exec -- dune build @install
 ```
 
 Expected result:
@@ -22,7 +22,7 @@ Expected result:
 Runner:
 
 ```sh
-opam exec --switch=guarded-thought -- dune exec ./test/test_draft_layers.exe
+opam exec -- dune exec ./test/test_draft_layers.exe
 ```
 
 Expected public modules:
@@ -41,7 +41,7 @@ Expected result: all six modules compile and validate a basic schema.
 Runner:
 
 ```sh
-opam exec --switch=guarded-thought -- dune exec ./test/test_result_output_api.exe
+opam exec -- dune exec ./test/test_result_output_api.exe
 ```
 
 Expected result:
@@ -56,7 +56,7 @@ Expected result:
 Runner:
 
 ```sh
-opam exec --switch=guarded-thought -- dune exec ./test/test_annotations_suite.exe
+opam exec -- dune exec ./test/test_annotations_suite.exe
 ```
 
 Expected result:
@@ -82,7 +82,7 @@ Expected result:
 Runner:
 
 ```sh
-opam exec --switch=guarded-thought -- dune exec ./test/test_metaschema_vocabulary_exactness.exe
+opam exec -- dune exec ./test/test_metaschema_vocabulary_exactness.exe
 ```
 
 Expected result:
@@ -137,7 +137,7 @@ Expected result:
 Runner:
 
 ```sh
-opam exec --switch=guarded-thought -- dune exec ./test/test_output_content_suite.exe
+opam exec -- dune exec ./test/test_output_content_suite.exe
 ```
 
 Expected result:
@@ -156,7 +156,7 @@ Expected result:
 Runner:
 
 ```sh
-opam exec --switch=guarded-thought -- dune exec ./test/test_output_structure_suite.exe
+opam exec -- dune exec ./test/test_output_structure_suite.exe
 ```
 
 Expected result:
@@ -215,12 +215,12 @@ Expected result:
 Runners:
 
 ```sh
-opam exec --switch=guarded-thought -- dune exec ./test/test_suite_draft3.exe
-opam exec --switch=guarded-thought -- dune exec ./test/test_suite_draft4.exe
-opam exec --switch=guarded-thought -- dune exec ./test/test_suite_draft6.exe
-opam exec --switch=guarded-thought -- dune exec ./test/test_suite_draft7.exe
-opam exec --switch=guarded-thought -- dune exec ./test/test_suite_draft2019_09.exe
-opam exec --switch=guarded-thought -- dune exec ./test/test_suite_draft2020_12.exe
+opam exec -- dune exec ./test/test_suite_draft3.exe
+opam exec -- dune exec ./test/test_suite_draft4.exe
+opam exec -- dune exec ./test/test_suite_draft6.exe
+opam exec -- dune exec ./test/test_suite_draft7.exe
+opam exec -- dune exec ./test/test_suite_draft2019_09.exe
+opam exec -- dune exec ./test/test_suite_draft2020_12.exe
 ```
 
 Expected totals:

@@ -27,8 +27,8 @@
   entrypoint metaschema validation for schemas without `$schema`, recursive
   official metaschema validation for nested schema containers, local
   Draft2020-12 vocabulary metaschema resolution, required/optional/no-validation
-  vocabulary behavior, and embedded schema resources that switch dialect
-  through `$schema`: `28/28` executable
+  vocabulary behavior, exact public draft metaschema retrieval, and embedded
+  schema resources that switch dialect through `$schema`: `29/29` executable
   cases.
 - Split `Basic`, `Detailed`, and `Verbose` output construction so `Basic`
   emits flat errors, `Detailed` preserves nested applicator errors, and

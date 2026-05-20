@@ -98,7 +98,7 @@ projection. Current package tests cover:
   Draft2020-12 `flag` / `basic` / `detailed` / `verbose`, `49/49` executable
   structure and exact expansion cases;
 - targeted metaschema/dialect runner:
-  `28/28` executable cases covering root `$schema` dialect selection, unknown
+  `29/29` executable cases covering root `$schema` dialect selection, unknown
   `$schema` URI fallback to the explicit public entrypoint dialect, ordinary
   subschemas not switching dialect from `$schema` alone, `validate_schema`
   checks for `$schema` string URI, URI scheme, URI normalization,
@@ -106,6 +106,7 @@ projection. Current package tests cover:
   known and retriever-provided metaschemas, unresolved-metaschema reporting,
   required/optional/no-validation vocabulary behavior,
   explicit entrypoint metaschema validation for schemas without `$schema`,
+  exact bundled public draft metaschema retrieval,
   official recursive metaschema validation for `definitions` / `$defs`, local
   Draft2020-12 vocabulary metaschema resolution,
   Draft2019-09 tuple-item `$id` indexing under a Draft2020-12 root, and

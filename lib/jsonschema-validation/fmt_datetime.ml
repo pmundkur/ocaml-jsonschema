@@ -9,80 +9,193 @@ let days_in_month y m =
   | 2 -> if is_leap_year y then 29 else 28
   | _ -> 0
 
+let is_digit c = c >= '0' && c <= '9'
+
+let parse_two_digits s i =
+  if i + 1 >= String.length s then None
+  else if is_digit s.[i] && is_digit s.[i + 1] then
+    Some
+      (((Char.code s.[i] - Char.code '0') * 10)
+      + Char.code s.[i + 1]
+      - Char.code '0')
+  else None
+
+let parse_four_digits s i =
+  if i + 3 >= String.length s then None
+  else if
+    is_digit s.[i]
+    && is_digit s.[i + 1]
+    && is_digit s.[i + 2]
+    && is_digit s.[i + 3]
+  then
+    Some
+      (((Char.code s.[i] - Char.code '0') * 1000)
+      + ((Char.code s.[i + 1] - Char.code '0') * 100)
+      + ((Char.code s.[i + 2] - Char.code '0') * 10)
+      + Char.code s.[i + 3]
+      - Char.code '0')
+  else None
+
+let parse_date_parts s =
+  if String.length s <> 10 || s.[4] <> '-' || s.[7] <> '-' then None
+  else
+    match
+      (parse_four_digits s 0, parse_two_digits s 5, parse_two_digits s 8)
+    with
+    | Some y, Some m, Some d ->
+        if m >= 1 && m <= 12 && d >= 1 && d <= days_in_month y m then
+          Some (y, m, d)
+        else None
+    | _ -> None
+
+let parse_secfrac s i =
+  let len = String.length s in
+  if i >= len || s.[i] <> '.' then Some i
+  else if i + 1 >= len || not (is_digit s.[i + 1]) then None
+  else
+    let j = ref (i + 2) in
+    while !j < len && is_digit s.[!j] do
+      incr j
+    done;
+    Some !j
+
 let check_date s =
   (* YYYY-MM-DD *)
-  String.length s = 10
-  && s.[4] = '-'
-  && s.[7] = '-'
-  &&
-    try
-      let y = int_of_string (String.sub s 0 4) in
-      let m = int_of_string (String.sub s 5 2) in
-      let d = int_of_string (String.sub s 8 2) in
-      m >= 1 && m <= 12 && d >= 1 && d <= days_in_month y m
-    with _ -> false
+  match parse_date_parts s with
+  | Some _ -> true
+  | None -> false
+
+type time_parts = {
+  hour : int;
+  minute : int;
+  second : int;
+  offset_sign : int;
+  offset_hour : int;
+  offset_minute : int;
+}
+
+let parse_time_parts s =
+  (* HH:MM:SS[.frac](Z | +HH:MM | -HH:MM) *)
+  let len = String.length s in
+  if len < 9 || s.[2] <> ':' || s.[5] <> ':' then None
+  else
+    match
+      (parse_two_digits s 0, parse_two_digits s 3, parse_two_digits s 6)
+    with
+    | Some hour, Some minute, Some second
+      when hour <= 23 && minute <= 59 && second <= 60 -> (
+        match parse_secfrac s 8 with
+        | None -> None
+        | Some i ->
+            if i < len && (s.[i] = 'Z' || s.[i] = 'z') && i = len - 1 then
+              Some
+                {
+                  hour;
+                  minute;
+                  second;
+                  offset_sign = 1;
+                  offset_hour = 0;
+                  offset_minute = 0;
+                }
+            else if
+              i + 5 < len && (s.[i] = '+' || s.[i] = '-') && s.[i + 3] = ':'
+            then
+              match
+                (parse_two_digits s (i + 1), parse_two_digits s (i + 4))
+              with
+              | Some offset_hour, Some offset_minute
+                when i + 6 = len && offset_hour <= 23 && offset_minute <= 59 ->
+                  Some
+                    {
+                      hour;
+                      minute;
+                      second;
+                      offset_sign = (if s.[i] = '+' then 1 else -1);
+                      offset_hour;
+                      offset_minute;
+                    }
+              | _ -> None
+            else None)
+    | _ -> None
+
+let utc_minute_and_day_delta time =
+  let local_minutes = (time.hour * 60) + time.minute in
+  let offset_minutes =
+    time.offset_sign * ((time.offset_hour * 60) + time.offset_minute)
+  in
+  let utc_minutes = local_minutes - offset_minutes in
+  if utc_minutes < 0 then (utc_minutes + 1440, -1)
+  else if utc_minutes >= 1440 then (utc_minutes - 1440, 1)
+  else (utc_minutes, 0)
+
+let leap_second_time_ok time =
+  if time.second < 60 then true
+  else
+    let utc_minutes, _day_delta = utc_minute_and_day_delta time in
+    utc_minutes = 1439
+
+let previous_date y m d =
+  if d > 1 then (y, m, d - 1)
+  else if m > 1 then
+    let previous_month = m - 1 in
+    (y, previous_month, days_in_month y previous_month)
+  else (y - 1, 12, 31)
+
+let next_date y m d =
+  if d < days_in_month y m then (y, m, d + 1)
+  else if m < 12 then (y, m + 1, 1)
+  else (y + 1, 1, 1)
+
+let shift_date_by_one_day y m d = function
+  | -1 -> previous_date y m d
+  | 0 -> (y, m, d)
+  | 1 -> next_date y m d
+  | _ -> invalid_arg "date-time offset day delta must be -1, 0, or 1"
+
+let is_known_positive_leap_second_utc_date = function
+  | 1972, 6, 30
+  | 1972, 12, 31
+  | 1973, 12, 31
+  | 1974, 12, 31
+  | 1975, 12, 31
+  | 1976, 12, 31
+  | 1977, 12, 31
+  | 1978, 12, 31
+  | 1979, 12, 31
+  | 1981, 6, 30
+  | 1982, 6, 30
+  | 1983, 6, 30
+  | 1985, 6, 30
+  | 1987, 12, 31
+  | 1989, 12, 31
+  | 1990, 12, 31
+  | 1992, 6, 30
+  | 1993, 6, 30
+  | 1994, 6, 30
+  | 1995, 12, 31
+  | 1997, 6, 30
+  | 1998, 12, 31
+  | 2005, 12, 31
+  | 2008, 12, 31
+  | 2012, 6, 30
+  | 2015, 6, 30
+  | 2016, 12, 31 ->
+      true
+  | _ -> false
+
+let leap_second_datetime_ok (y, m, d) time =
+  if time.second < 60 then true
+  else
+    let utc_minutes, day_delta = utc_minute_and_day_delta time in
+    utc_minutes = 1439
+    && is_known_positive_leap_second_utc_date
+         (shift_date_by_one_day y m d day_delta)
 
 let check_time s =
   (* HH:MM:SS[.frac](Z | +HH:MM | -HH:MM) *)
-  let len = String.length s in
-  if len < 6 then false
-  else
-    try
-      let h = int_of_string (String.sub s 0 2) in
-      let m = int_of_string (String.sub s 3 2) in
-      let sec_start = 6 in
-      if s.[2] <> ':' || s.[5] <> ':' then false
-      else if h > 23 || m > 59 then false
-      else
-        (* Parse seconds *)
-        let i = ref sec_start in
-        while !i < len && ((s.[!i] >= '0' && s.[!i] <= '9') || s.[!i] = '.') do
-          incr i
-        done;
-        let sec_str = String.sub s sec_start (!i - sec_start) in
-        if String.length sec_str = 0 then false
-        else
-          let sec_f = float_of_string sec_str in
-          let sec_int = int_of_float sec_f in
-          let sec_ok = sec_f >= 0.0 && sec_int <= 60 in
-          if not sec_ok then false
-          else if
-            (* Parse timezone *)
-            !i >= len
-          then false
-          else
-            let tz_sign, tz_h, tz_m, tz_valid =
-              if s.[!i] = 'Z' || s.[!i] = 'z' then (1, 0, 0, !i = len - 1)
-              else if s.[!i] = '+' || s.[!i] = '-' then begin
-                let tz = String.sub s !i (len - !i) in
-                if String.length tz = 6 && tz.[3] = ':' then
-                  try
-                    let th = int_of_string (String.sub tz 1 2) in
-                    let tm = int_of_string (String.sub tz 4 2) in
-                    if th >= 0 && th <= 23 && tm >= 0 && tm <= 59 then
-                      let sign = if s.[!i] = '+' then 1 else -1 in
-                      (sign, th, tm, true)
-                    else (0, 0, 0, false)
-                  with _ -> (0, 0, 0, false)
-                else (0, 0, 0, false)
-              end
-              else (0, 0, 0, false)
-            in
-            if not tz_valid then false
-            else if sec_int < 60 then true
-            else
-              (* Leap second: UTC must be 23:59.
-                   UTC_h = h - tz_sign * tz_h, UTC_m = m - tz_sign * tz_m *)
-              let utc_m_raw = m - (tz_sign * tz_m) in
-              let carry =
-                if utc_m_raw < 0 then -1 else if utc_m_raw > 59 then 1 else 0
-              in
-              let utc_m = (utc_m_raw + 60) mod 60 in
-              let utc_h =
-                (((h - (tz_sign * tz_h) + carry) mod 24) + 24) mod 24
-              in
-              utc_h = 23 && utc_m = 59
-    with _ -> false
+  match parse_time_parts s with
+  | Some time -> leap_second_time_ok time
+  | None -> false
 
 let check_datetime s =
   (* Full date-time: date "T" time *)
@@ -94,9 +207,9 @@ let check_datetime s =
     else
       let date_part = String.sub s 0 10 in
       let time_part = String.sub s 11 (len - 11) in
-      check_date date_part && check_time time_part
-
-let is_digit c = c >= '0' && c <= '9'
+      match (parse_date_parts date_part, parse_time_parts time_part) with
+      | Some date, Some time -> leap_second_datetime_ok date time
+      | _ -> false
 
 let parse_number s i =
   let len = String.length s in

@@ -30,6 +30,10 @@ let check_dot_atom ~allow_utf8 s =
          && String.for_all (is_local_atom_char ~allow_utf8) atom)
        (String.split_on_char '.' s)
 
+let is_quoted_local_char ~allow_utf8 c =
+  let code = Char.code c in
+  (code >= 32 && code < 127) || (allow_utf8 && code >= 128)
+
 let check_quoted_local ~allow_utf8 s =
   let len = String.length s in
   if len < 2 || s.[0] <> '"' || s.[len - 1] <> '"' then false
@@ -38,12 +42,12 @@ let check_quoted_local ~allow_utf8 s =
       if i = len - 1 then true
       else
         let c = s.[i] in
-        if c = '\\' then i + 1 < len - 1 && loop (i + 2)
+        if c = '\\' then
+          i + 1 < len - 1
+          && is_quoted_local_char ~allow_utf8 s.[i + 1]
+          && loop (i + 2)
         else if c = '"' then false
-        else
-          let code = Char.code c in
-          ((code >= 32 && code < 127) || (allow_utf8 && code >= 128))
-          && loop (i + 1)
+        else is_quoted_local_char ~allow_utf8 c && loop (i + 1)
     in
     loop 1
 

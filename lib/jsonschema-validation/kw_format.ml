@@ -180,6 +180,25 @@ let contains_sub s sub =
   in
   loop 0
 
+let is_digit c = c >= '0' && c <= '9'
+
+let parse_two_digits s i =
+  if i + 1 >= String.length s then None
+  else if is_digit s.[i] && is_digit s.[i + 1] then
+    Some
+      (((Char.code s.[i] - Char.code '0') * 10)
+      + Char.code s.[i + 1]
+      - Char.code '0')
+  else None
+
+let check_draft03_secfrac s i =
+  let len = String.length s in
+  if i = len then true
+  else if s.[i] <> '.' || i + 1 = len then false
+  else
+    let rec loop j = if j = len then true else is_digit s.[j] && loop (j + 1) in
+    loop (i + 1)
+
 let check_draft03_regex s =
   (not (contains_sub s "(?<=" || contains_sub s "(?<!"))
   && Fmt_regex.check_regex s
@@ -188,13 +207,12 @@ let check_draft03_time s =
   let len = String.length s in
   if len < 8 || s.[2] <> ':' || s.[5] <> ':' then false
   else
-    try
-      let h = int_of_string (String.sub s 0 2) in
-      let m = int_of_string (String.sub s 3 2) in
-      let sec = String.sub s 6 (len - 6) in
-      let sec_f = float_of_string sec in
-      h >= 0 && h <= 23 && m >= 0 && m <= 59 && sec_f >= 0.0 && sec_f < 60.0
-    with _ -> false
+    match
+      (parse_two_digits s 0, parse_two_digits s 3, parse_two_digits s 6)
+    with
+    | Some h, Some m, Some sec ->
+        h <= 23 && m <= 59 && sec < 60 && check_draft03_secfrac s 8
+    | _ -> false
 
 let compile_format_with (validators : table) : Compiler.keyword_compiler =
   {

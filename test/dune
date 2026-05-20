@@ -25,6 +25,11 @@
  (libraries jsonschema_core jsonschema_validation alcotest yojson))
 
 (test
+ (name test_numeric_exactness)
+ (modules test_numeric_exactness)
+ (libraries jsonschema_core jsonschema_validation alcotest yojson))
+
+(test
  (name test_draft_layers)
  (modules test_draft_layers)
  (libraries jsonschema_core jsonschema_validation alcotest yojson))

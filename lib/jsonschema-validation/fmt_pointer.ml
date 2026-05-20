@@ -38,13 +38,13 @@ let check_relative_json_pointer s =
     in
     match parse_nonneg_integer 0 with
     | None -> false
-    | Some i ->
+    | Some i -> (
         let after_index =
           if i < len && (s.[i] = '+' || s.[i] = '-') then
             parse_nonneg_integer (i + 1)
           else Some i
         in
-        (match after_index with
+        match after_index with
         | None -> false
         | Some i ->
             if i = len then true

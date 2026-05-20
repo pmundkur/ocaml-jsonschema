@@ -603,6 +603,24 @@ let resolve_raw t uri =
 
 (** Walk a JSON Pointer path, tracking draft-specific identifier changes along
     the way. *)
+let pointer_array_index_in_bounds token length =
+  let token_len = String.length token in
+  if length = 0 || token_len = 0 then None
+  else if token_len > 1 && token.[0] = '0' then None
+  else
+    let max_index = length - 1 in
+    let rec loop acc i =
+      if i = token_len then Some acc
+      else
+        match token.[i] with
+        | '0' .. '9' as c ->
+            let digit = Char.code c - Char.code '0' in
+            if acc > (max_index - digit) / 10 then None
+            else loop ((acc * 10) + digit) (i + 1)
+        | _ -> None
+    in
+    loop 0 0
+
 let resolve_pointer_with_base t ~base_uri ptr doc =
   let rec walk base_uri json path =
     match path with
@@ -628,9 +646,8 @@ let resolve_pointer_with_base t ~base_uri ptr doc =
             | Some child -> walk base_uri child rest
             | None -> None)
         | `List items -> (
-            match int_of_string_opt token with
-            | Some i when i >= 0 && i < List.length items ->
-                walk base_uri (List.nth items i) rest
+            match pointer_array_index_in_bounds token (List.length items) with
+            | Some i -> walk base_uri (List.nth items i) rest
             | _ -> None)
         | _ -> None)
   in

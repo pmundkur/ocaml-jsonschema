@@ -191,8 +191,7 @@ let huge_nonnegative_integer =
 let schema_with keyword value =
   `Assoc
     [
-      ( "$schema",
-        `String "https://json-schema.org/draft/2020-12/schema" );
+      ("$schema", `String "https://json-schema.org/draft/2020-12/schema");
       (keyword, value);
     ]
 
@@ -242,8 +241,7 @@ let test_huge_min_max_contains_bounds () =
   let schema keyword =
     `Assoc
       [
-        ( "$schema",
-          `String "https://json-schema.org/draft/2020-12/schema" );
+        ("$schema", `String "https://json-schema.org/draft/2020-12/schema");
         ("contains", `Bool true);
         (keyword, huge_nonnegative_integer);
       ]

@@ -472,7 +472,7 @@ let test_bundled_metaschema_retriever_returns_exact_public_drafts () =
       "https://json-schema.org/draft/2020-12/schema" );
   ]
   |> List.iter (fun (label, uri, field, expected) ->
-         check_metaschema_id label ~uri ~field ~expected)
+      check_metaschema_id label ~uri ~field ~expected)
 
 let test_draft07_official_metaschema_recurses_into_definitions () =
   let schema =

@@ -154,6 +154,43 @@ let test_to_int_float_integer () =
 let test_to_int_float_non_integer () =
   Alcotest.(check opt_int) "1.5" None (Instance.to_int (`Float 1.5))
 
+let test_to_int_float_native_boundaries () =
+  let upper_exclusive = Float.ldexp 1.0 (Sys.word_size - 2) in
+  let lower_inclusive = -.upper_exclusive in
+  Alcotest.(check opt_int)
+    "native upper exclusive" None
+    (Instance.to_int (`Float upper_exclusive));
+  Alcotest.(check opt_int)
+    "native lower inclusive" (Some min_int)
+    (Instance.to_int (`Float lower_inclusive));
+  Alcotest.(check opt_int)
+    "huge positive float" None
+    (Instance.to_int (`Float 1e20));
+  Alcotest.(check opt_int)
+    "huge negative float" None
+    (Instance.to_int (`Float (-1e20)))
+
+let test_to_int_intlit_native_boundaries () =
+  let above_31_bit_payload = "1073741824" in
+  let expected_above_31_bit_payload =
+    if Sys.word_size > 32 then Some (Int64.to_int 1073741824L) else None
+  in
+  Alcotest.(check opt_int)
+    "above 31-bit OCaml int payload" expected_above_31_bit_payload
+    (Instance.to_int (`Intlit above_31_bit_payload));
+  Alcotest.(check opt_int)
+    "above 63-bit signed integer" None
+    (Instance.to_int (`Intlit "9223372036854775808"));
+  Alcotest.(check opt_int)
+    "below 63-bit signed integer" None
+    (Instance.to_int (`Intlit "-9223372036854775809"));
+  Alcotest.(check opt_int)
+    "decimal-looking intlit" None
+    (Instance.to_int (`Intlit "1.0"));
+  Alcotest.(check opt_int)
+    "exponent-looking intlit" None
+    (Instance.to_int (`Intlit "1e0"))
+
 let test_to_int_non_number () =
   Alcotest.(check opt_int) "string" None (Instance.to_int (`String "1"))
 
@@ -255,6 +292,10 @@ let () =
           Alcotest.test_case "float integer" `Quick test_to_int_float_integer;
           Alcotest.test_case "float non-integer" `Quick
             test_to_int_float_non_integer;
+          Alcotest.test_case "float native boundaries" `Quick
+            test_to_int_float_native_boundaries;
+          Alcotest.test_case "intlit native boundaries" `Quick
+            test_to_int_intlit_native_boundaries;
           Alcotest.test_case "non-number" `Quick test_to_int_non_number;
         ] );
       ( "is_type",

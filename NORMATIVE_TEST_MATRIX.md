@@ -80,6 +80,7 @@ Current metaschema/dialect local coverage:
 | Embedded required unknown vocabulary is reported by `validate_schema` | 1/1 |
 | Schema without `$schema` is validated against the public entrypoint metaschema | 1/1 |
 | Draft04 entrypoint metaschema rejects boolean schemas | 1/1 |
+| Bundled metaschema retriever returns exact public draft metaschemas | 1/1 |
 | Draft07 official metaschema validates `definitions` recursively | 1/1 |
 | Draft2019-09 official metaschema validates `$defs` recursively | 1/1 |
 | Draft2020-12 official metaschema validates `$defs` recursively | 1/1 |
@@ -88,7 +89,7 @@ Current metaschema/dialect local coverage:
 | Embedded Draft2019-09 resource under Draft2020-12 root indexes tuple-item `$id` declarations | 1/1 |
 | Embedded Draft2020-12 resource under Draft2019-09 root registers `$dynamicAnchor` for `$dynamicRef` resolution | 1/1 |
 
-Total metaschema/dialect local coverage in this runner: `28/28`.
+Total metaschema/dialect local coverage in this runner: `29/29`.
 
 Retrievable-resource media-type handling is a documented API boundary rather
 than an executable local runner case: retrievers return already parsed JSON
