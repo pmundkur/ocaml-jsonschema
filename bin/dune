@@ -1,0 +1,8 @@
+(executables
+ (names jsonschema_validate)
+ (libraries jsonschema_validation))
+
+(install
+ (section bin)
+ (files (jsonschema_validate.exe as jsonschema-validate))
+ (package jsonschema-validation))
